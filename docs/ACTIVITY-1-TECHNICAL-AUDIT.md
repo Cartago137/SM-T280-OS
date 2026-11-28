@@ -67,7 +67,7 @@ Consequências:
 4. O projeto NEXORA deve produzir uma variante `armeabi-v7a`, incluindo todas as dependências nativas (especialmente mGBA/JNI), e validar instalação e execução real no Android 10/ARMv7.
 5. Não basta adicionar `armeabi-v7a` ao filtro: é necessário confirmar que o código C/C++, toolchain, bibliotecas e dependências compilam e funcionam em ARMv7. O APK resultante deve ser inspecionado (ABI ELF, bibliotecas empacotadas) e instalado em hardware ARMv7.
 
-Este é um bloqueio entre projetos, não algo que possa ser corrigido apenas na ROM.
+Este é um bloqueio entre projetos, não algo que possa ser corrigido apenas na ROM. Foi aberto o acompanhamento técnico [NEXORA #35](https://github.com/Cartago137/NEXORA/issues/35) com critérios de aceitação para ARMv7.
 
 ## 4. Comparação de arquiteturas
 
