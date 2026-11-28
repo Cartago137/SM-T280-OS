@@ -14,20 +14,24 @@ Projeto experimental para transformar o Samsung Galaxy Tab A 7.0 (SM-T280) em um
 
 | Componente | Especificação |
 |---|---|
-| Dispositivo | Samsung Galaxy Tab A 7.0 — SM-T280 |
-| Processador | Spreadtrum SC7730SW, 4× ARM Cortex-A7 |
+| Dispositivo | Samsung Galaxy Tab A 7.0 — SM-T280 (gtexswifi) |
+| Processador | Spreadtrum SC7730SW / SC8830, 4× Cortex-A7 |
 | Arquitetura | ARMv7, 32 bits |
-| GPU | Mali-400 |
+| GPU | Mali-400MP2, GLES 2.0 em hardware |
 | Memória RAM | Aproximadamente 1,5 GB |
 | Armazenamento | 8 GB eMMC |
 | Tela | 7 polegadas, 1280×800 |
 | Conectividade | Wi-Fi e Bluetooth |
 
-## Decisão técnica importante
+## Arquitetura em investigação
 
-O NEXORA atual é um aplicativo Android (APK). Um sistema Linux puro não executa APKs Android diretamente. Portanto, a arquitetura ainda precisa ser investigada: podemos avaliar uma base Android mínima ou um Linux com uma camada de compatibilidade, mas não vamos assumir que esta última opção funcione neste hardware ARMv7.
+Foi encontrado um port documentado de LineageOS 17.1 / Android 10 para o modelo exato SM-T280, com evidências de boot, Wi-Fi, Bluetooth, áudio e tela funcionais em hardware. A alternativa Linux com compatibilidade Android foi comparada e apresenta riscos maiores para ARMv7 e kernel 3.10.
 
-A prioridade é encontrar a solução mais leve que realmente consiga executar o NEXORA e cumprir os objetivos acima.
+A arquitetura candidata é uma base Android 10 32-bit específica do tablet, reduzida e com interface própria do SM-T280-OS. Isso ainda não é uma ROM pronta nem autorização para instalação.
+
+**Bloqueio identificado:** o NEXORA atual exige Android 8 ou superior, mas suas bibliotecas nativas são compiladas somente para ARM64 e x86_64. O SM-T280 é ARMv7 32-bit. Será necessária uma variante `armeabi-v7a` do NEXORA, validada com JNI/mGBA.
+
+Consulte [Auditoria técnica da Atividade 1](docs/ACTIVITY-1-TECHNICAL-AUDIT.md) e [Arquitetura](docs/ARCHITECTURE.md).
 
 ## Segurança e recuperação
 
@@ -37,11 +41,14 @@ Nenhuma ROM será instalada antes de confirmar os arquivos corretos para o model
 
 - [x] Repositório criado.
 - [x] Diagnóstico inicial do dispositivo coletado.
-- [ ] Auditoria das opções de sistema e drivers.
-- [ ] Escolha da arquitetura com base em testes de compatibilidade.
+- [x] Auditoria inicial das alternativas Android e Linux.
+- [x] Port Android 10 específico do SM-T280 localizado e documentado.
+- [x] Incompatibilidade ABI atual do NEXORA identificada.
+- [ ] Auditoria completa de kernel, blobs, scripts e licenças.
+- [ ] Variante NEXORA ARMv7 compilada e validada.
+- [ ] Estratégia de imagem mínima e recuperação demonstrada.
+- [ ] Atividade 1 aprovada.
 - [ ] Protótipo inicial.
-- [ ] Testes de Wi-Fi, áudio, Bluetooth e transferência de arquivos.
-- [ ] Integração e teste do NEXORA.
-- [ ] Teste de comunicação LinkCable.
+- [ ] Testes físicos de Wi-Fi, áudio, Bluetooth e transferência de arquivos.
 
-**Aviso:** ainda não existe uma ROM pronta para instalação. Este repositório documenta o planejamento e o desenvolvimento experimental.
+**Aviso:** ainda não existe uma ROM pronta para instalação neste repositório. Builds de terceiros não foram instalados nem validados por este projeto.
