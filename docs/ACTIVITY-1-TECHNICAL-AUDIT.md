@@ -135,9 +135,70 @@ Essa escolha é uma decisão técnica provisória, não aprovação para flash. 
 - [x] Evidência documentada de Wi-Fi, Bluetooth, áudio, display e boot em Android 10.
 - [x] Linux com camada Android comparado e riscos identificados.
 - [x] Incompatibilidade atual do NEXORA (ABI) identificada.
-- [ ] Auditoria de licenças, blobs e scripts de build concluída.
-- [ ] Variante NEXORA ARMv7 validada.
-- [ ] Estratégia de imagem mínima e recuperação demonstrada.
+- [ ] Auditoria completa de licenças, blobs e scripts de build concluída (inventário inicial realizado; procedência/hash dos componentes necessários ainda pendente).
+- [ ] Variante NEXORA ARMv7 compilada e validada (auditoria estática inicial realizada; sem build).
+- [ ] Estratégia de imagem mínima e recuperação demonstrada (orçamento histórico de partições identificado; falta confirmar no dispositivo e reproduzir build).
 - [ ] Testes de compatibilidade documentados com evidências reproduzíveis.
 
 **Status: NÃO APROVADA AINDA.** Não iniciar Atividade 2 até fechar os itens pendentes ou registrar um bloqueio técnico com alternativa e evidência.
+
+
+## 8. Auditoria aprofundada do port de referência (28/11/2026)
+
+Arquivos consultados diretamente no repositório público do port:
+- `results/FINAL-STATE.md`
+- `results/phase-6/BUILD-V96-FINAL.md`
+- `results/phase-2/partition-budget.md`
+- `results/phase-2/blob-hal-inventory.md`
+- `results/phase-2/source-inventory.md`
+- `LICENSE`
+- árvore Git completa, incluindo scripts de `sm-t280-phase6/scripts/`.
+
+### 8.1 O que o tamanho da imagem realmente significa
+
+O pacote Odin V96 é documentado com 1,6 GB; isso não é o mesmo que dizer que a partição system mede 1,6 GB nem prova que uma imagem reduzida caberá. O orçamento publicado para o dispositivo registra:
+- boot: limite observado/configurado de 16 MiB; alvo máximo de engenharia 14,4 MiB;
+- recovery: 16 MiB;
+- system: 2.048 MiB; alvo inicial de engenharia 1.800 MiB;
+- cache: 200 MiB;
+- userdata: aproximadamente 5.044 MiB configurados (cerca de 4,8 GiB visíveis).
+
+O próprio relatório diz que o tamanho real da imagem LineageOS 17.1 só é conhecido após build. A primeira compilação proposta pelo autor era ARM32, userdebug, sem GApps e com conjunto mínimo de apps. Não há proposta de redimensionar partições. Para o SM-T280-OS, esses números são referência histórica e ainda precisam ser conferidos contra o mapa de partições real do tablet em uso.
+
+### 8.2 Blobs e licenças: risco importante
+
+A licença MIT do repositório de referência cobre seus arquivos de software/documentação conforme os termos da licença; ela **não concede automaticamente direitos sobre firmware Samsung, blobs proprietários, bibliotecas Mali/Spreadtrum ou APKs de terceiros**.
+
+O inventário do autor relata 113 arquivos vendor, dos quais 95 são ELF32 ARM. O relatório marca riscos críticos/altos para câmera, vídeo, Wi-Fi/Bluetooth, áudio e gráficos. Em particular:
+- `libGLES_mali.so` não estava incluída no conjunto vendor listado;
+- `gralloc.sc8830.so` também aparece comentada no manifesto de arquivos proprietários;
+- os blobs de áudio e conectividade pertencem à geração Android 5.1 e exigem adaptação;
+- a árvore de fontes de hardware Spreadtrum é parcial.
+
+O relatório de origem também diz que o kernel exato AQJ1 não foi localizado naquele inventário; uma versão AQA4 foi usada apenas como aproximação. Os binários proprietários não têm licença de redistribuição clara no material auditado. Portanto, não copiar nem publicar blobs ou firmware no SM-T280-OS sem origem, hash e permissão devidamente verificados.
+
+### 8.3 Resultado final e estado de câmera
+
+O autor documenta que encerrou o port em 21/09/2026 por decisão própria. O relatório V96 lista a câmera HAL como funcional, mas o documento de estado final esclarece que a pré-visualização continua bloqueada por incompatibilidade de buffers no gralloc. Como a câmera do nosso tablet não é requisito, esse problema pode ser excluído do escopo funcional, sem esconder a limitação.
+
+O mesmo relatório registra Mali-400 como GLES2 em hardware; GLES3 via SwiftShader/CPU não é uma solução de desempenho para jogos 3D pesados. Para o nosso objetivo (NEXORA, internet e arquivos), a prioridade é estabilidade e baixo consumo, não GLES3 emulado.
+
+### 8.4 Auditoria inicial do NEXORA nativo
+
+Arquivos consultados:
+- `app/build.gradle.kts`
+- `app/src/main/cpp/CMakeLists.txt`
+- `app/src/main/cpp/native_bridge.cpp`
+
+Confirmações:
+- A ABI declarada no Gradle continua limitada a `arm64-v8a` e `x86_64`; portanto, o APK produzido com a configuração atual não atende ao ARMv7 do SM-T280.
+- O CMake compila uma biblioteca JNI própria e inclui mGBA por `FetchContent`, fixado no commit `26b7884bc25a5933960f3cdcd98bac1ae14d42e2`, com C++17.
+- O código JNI usa tipos de largura fixa e interfaces JNI usuais; a leitura estática do arquivo não prova compilação ou funcionamento em ARMv7.
+- Ainda é necessário testar o build da revisão fixada do mGBA com o NDK configurado, verificar dependências opcionais/assembly/flags, inspecionar os ELF empacotados e testar o APK no Android 10 ARM32.
+- Não alterar ABI de produção às cegas; fazer variante/branch e pipeline de CI isolados.
+
+### 8.5 Conclusão desta rodada
+
+A auditoria aprofundada confirma que o port de referência é uma base técnica útil, mas não um pacote pronto para adoção. As maiores lacunas para nossa reprodução são: obter e verificar a árvore exata de device/kernel/hardware usada na versão final; inventariar procedência/licença e hashes dos blobs necessários; confirmar o layout real de partições; e compilar/validar NEXORA ARMv7.
+
+A estratégia mais segura continua sendo uma primeira imagem Android 10 ARM32 mínima, sem GApps e sem blobs redistribuídos sem autorização, com interface SM-T280-OS própria. Nenhum binário de terceiros foi copiado, nenhum build foi executado e nenhuma partição foi gravada nesta rodada.
