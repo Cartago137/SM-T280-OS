@@ -202,3 +202,12 @@ Confirmações:
 A auditoria aprofundada confirma que o port de referência é uma base técnica útil, mas não um pacote pronto para adoção. As maiores lacunas para nossa reprodução são: obter e verificar a árvore exata de device/kernel/hardware usada na versão final; inventariar procedência/licença e hashes dos blobs necessários; confirmar o layout real de partições; e compilar/validar NEXORA ARMv7.
 
 A estratégia mais segura continua sendo uma primeira imagem Android 10 ARM32 mínima, sem GApps e sem blobs redistribuídos sem autorização, com interface SM-T280-OS própria. Nenhum binário de terceiros foi copiado, nenhum build foi executado e nenhuma partição foi gravada nesta rodada.
+
+
+### 8.6 Reprodutibilidade real dos scripts
+
+O script `build-v96-final.sh` foi inspecionado. Ele não é um compilador autossuficiente nem um pacote que possa ser executado isoladamente: espera uma árvore LineageOS 17.1 previamente preparada em `/home/lineage/android/lineage-17.1`, device tree em `device/samsung/gtexswifi`, scripts auxiliares e arquivos de entrada adicionais. Ele aplica uma sequência de patches V87–V99, compila vários alvos Android, gera `systemimage`, converte a imagem para o formato legacy sparse e empacota para Odin.
+
+O patch V99, por exemplo, exige previamente `GmsCore.apk`, `FakeStore.apk`, `Android.mk` e `microg-permissions.xml` numa pasta local do device tree. Esses APKs não são fornecidos pelo script. Isso reforça que clonar apenas o repositório público não basta para reproduzir o build V96.
+
+Para nosso projeto, a reprodução deve começar com inventário dos inputs e fontes exatas, sem executar os scripts cegamente. Precisamos reconstruir um ambiente limpo e fixar manifest/commits, ferramentas e hashes; depois executar patches em árvore descartável e validar os resultados antes de qualquer empacotamento.
