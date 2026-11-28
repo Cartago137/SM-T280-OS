@@ -314,3 +314,13 @@ O PR foi aberto como draft deliberadamente: não deve ser integrado à versão p
 5. NEXORA carrega ROM de teste legal e passa testes de input, áudio e save/load no hardware.
 
 **Estado:** implementação experimental preparada; CI e validação de runtime ainda pendentes. A ABI principal do NEXORA permanece inalterada. Nenhum APK ARMv7 foi declarado funcional, nenhum build foi confirmado como aprovado e o tablet não foi modificado.
+
+
+### 10.2 Primeira execução de CI: falhas de ambiente identificadas e corrigidas
+
+A primeira execução do workflow ARMv7 falhou antes de iniciar Gradle/CMake. Os logs mostram dois problemas de configuração do runner, não erros do código nativo:
+
+1. A ação de configuração do Android SDK tentou instalar o pacote legado `tools`, que não está mais disponível. A configuração foi corrigida para solicitar apenas `platform-tools`.
+2. A instalação seguinte falhou porque o repositório de SDK do runner não encontrou `platforms;android-37`. A branch experimental foi ajustada para compilar com SDK Android 36 / Build Tools 36.0.0, mantendo `targetSdk=36`. Essa mudança é isolada na branch de experimento; a branch principal não foi alterada.
+
+A execução inicial foi interrompida na preparação do SDK, antes de qualquer compilação de C/C++ ou inspeção do APK. Portanto, ainda não existe resultado sobre a compatibilidade ARMv7 do mGBA/JNI. A próxima execução precisa confirmar que o ambiente passa dessa etapa e chega ao build nativo.
