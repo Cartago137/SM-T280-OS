@@ -211,3 +211,65 @@ O script `build-v96-final.sh` foi inspecionado. Ele não é um compilador autoss
 O patch V99, por exemplo, exige previamente `GmsCore.apk`, `FakeStore.apk`, `Android.mk` e `microg-permissions.xml` numa pasta local do device tree. Esses APKs não são fornecidos pelo script. Isso reforça que clonar apenas o repositório público não basta para reproduzir o build V96.
 
 Para nosso projeto, a reprodução deve começar com inventário dos inputs e fontes exatas, sem executar os scripts cegamente. Precisamos reconstruir um ambiente limpo e fixar manifest/commits, ferramentas e hashes; depois executar patches em árvore descartável e validar os resultados antes de qualquer empacotamento.
+
+
+## 9. Pesquisa complementar e revisão das premissas (28/11/2026)
+
+### 9.1 Estado real do port Android 10
+
+A leitura direta de `results/FINAL-STATE.md` e `results/phase-6/BUILD-V96-FINAL.md` refinou a avaliação:
+- O autor registra Android 10 estável no hardware e um ciclo de aproximadamente 99 iterações.
+- A versão final V96 foi compilada em 21/09/2026, com validações estáticas `V96_STATIC_VERIFY_PASS` e `V96_BUILD_AND_PACKAGE_PASS`; o pacote documentado tem SHA-256 publicado e tamanho de 1,6 GB.
+- O estado final relata boot, tela/toque, Wi-Fi e Bluetooth coexistentes, botão Power/suspensão, armazenamento, microfone e decodificação H.264 por hardware.
+- O preview da câmera continuou sem funcionar por falha de alocação de buffers no gralloc. A câmera não é requisito do SM-T280-OS e pode ficar fora do escopo.
+- A GPU Mali-400 é GLES 2.0 em hardware. A compatibilidade GLES 3 por SwiftShader/CPU não é apropriada como caminho de desempenho para jogos 3D pesados.
+- O repositório de referência não fornece as imagens, APKs, blobs ou árvore completa de fontes no Git; mantém scripts e documentação.
+
+A interrupção do projeto de referência foi uma decisão do autor, não evidência de que o tablet não possa executar Android 10. O resultado alcançado é útil, mas ainda precisa de reprodução independente para ser adotado.
+
+### 9.2 Orçamento de partições: o que sabemos e o que não sabemos
+
+O relatório histórico de orçamento lista:
+- boot: 16 MiB (alvo de engenharia até 14,4 MiB);
+- recovery: 16 MiB;
+- system: 2.048 MiB (alvo inicial de engenharia até 1.800 MiB);
+- cache: 200 MiB;
+- userdata: aproximadamente 5.044 MiB configurados / 4,8 GiB visíveis.
+
+O mesmo relatório diz expressamente que o tamanho real de uma compilação LineageOS 17.1 só pode ser conhecido após o build. Portanto:
+- 1,6 GB é o tamanho do pacote Odin V96, não uma medição isolada da partição system;
+- os números de partição são observados/configurados no ambiente de referência, não confirmados na instalação atual do usuário;
+- não redimensionar partições nem assumir que o layout atual é idêntico ao de referência;
+- a primeira imagem experimental deve ser ARM32, userdebug, sem GApps, com o mínimo de aplicações e sem novas partições.
+
+### 9.3 Inventário de blobs e fontes: pendências críticas
+
+O inventário publicado para o port lista 113 arquivos vendor, sendo 95 ELF32 ARM. Ele classifica riscos como críticos/altos em câmera, vídeo, gráficos, áudio e conectividade. Em especial, o manifesto comenta como ausentes `libGLES_mali.so` e `gralloc.sc8830.so`; a fonte de device/kernel/hardware é parcial e o kernel exato AQJ1 não foi localizado no inventário. AQA4 aparece apenas como aproximação histórica.
+
+Consequência: o MIT do repositório de scripts não autoriza redistribuir automaticamente blobs proprietários. O nosso processo deve extrair apenas de firmware obtido legalmente para o modelo, registrar versão e SHA-256 localmente, verificar compatibilidade e manter blobs fora do repositório público quando não houver licença de redistribuição. Não publicar firmware, chaves, dados de usuário ou dumps integrais.
+
+### 9.4 NEXORA: avaliação estática mais específica
+
+Na revisão atual de `Cartago137/NEXORA`:
+- Gradle: `minSdk=26`, `targetSdk=36`, NDK `27.2.12479018`, ABI filters somente `arm64-v8a` e `x86_64`.
+- CMake: C++17; baixa mGBA por FetchContent com commit fixo `26b7884bc25a5933960f3cdcd98bac1ae14d42e2`; cria `nexora_native` e liga contra `mgba` e `log`.
+- JNI usa APIs Android padrão e tipos de largura fixa, mas isso não substitui um build e teste ARM32.
+- O Android NDK/CMake suporta oficialmente `armeabi-v7a`. A configuração da ABI precisa ser feita em build isolado; cada ABI usa seu próprio diretório de build.
+- Riscos a verificar: opções de compilação e assembly do mGBA, dependências transitivas, alinhamento/NEON, símbolos ELF, carregamento JNI, memória e desempenho no Cortex-A7. A simples inclusão do filtro ABI não é prova.
+
+Plano correto: criar branch ou variante experimental ARMv7 no NEXORA; compilar no CI com diretório CMake limpo; inspecionar todas as bibliotecas nativas dentro do APK (ELF32 ARM EABI5); instalar em Android ARM32 API 29; executar inicialização do app, carregar ROM de teste legal, input, áudio e save/load. Não substituir o APK principal até todos os testes passarem.
+
+### 9.5 Fontes adicionais de hardware
+
+Foram identificadas árvores comunitárias antigas para `gtexswifi` (device tree, kernel, hardware Spreadtrum e vendor), incluindo repositórios arquivados da organização `gtexswifi`. Elas ajudam a mapear os componentes, mas são bases CM/Lineage 14.1 parciais e não equivalem à árvore exata final do port Android 10. Não usar a configuração LTE/SM-T285 como se fosse a versão Wi-Fi SM-T280.
+
+### 9.6 Resultado desta rodada de pesquisa
+
+A pesquisa fortalece a escolha de prototipar sobre Android 10 ARM32 específico do SM-T280, mas não autoriza ainda iniciar a construção do núcleo. Antes precisamos:
+1. Fixar os commits/manifestos exatos da árvore Android 10 de referência e mapear os inputs que não estão versionados.
+2. Definir procedência, hash e política de uso dos blobs necessários.
+3. Confirmar o mapa de partições do tablet atual sem modificar nada.
+4. Criar e compilar uma variante ARMv7 real do NEXORA em branch isolada.
+5. Planejar a imagem mínima e uma recuperação comprovada com firmware stock correspondente.
+
+**Estado da Atividade 1 permanece EM ANDAMENTO.** Esta rodada foi pesquisa e auditoria documental/estática; não houve compilação, emulação, instalação ou teste físico.
