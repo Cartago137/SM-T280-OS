@@ -290,3 +290,27 @@ Antes de considerar qualquer procedimento:
 A restauração stock é apenas plano de contingência a ser demonstrado em documentação. Nenhum firmware foi baixado, validado ou aplicado nesta rodada.
 
 Fontes públicas consultadas: catálogo do firmware SM-T280 ZTO AQJ1 e registro do projeto de referência que documenta o stock AQJ1.
+
+
+## 10. Execução prática iniciada: NEXORA ARMv7 isolado (28/11/2026)
+
+A auditoria deixou claro que o bloqueio de ABI precisa ser resolvido no aplicativo, não por uma alteração no sistema operacional. Para transformar a hipótese em um teste reproduzível, foi criada uma implementação experimental no repositório NEXORA:
+
+- Branch isolada: https://github.com/Cartago137/NEXORA/tree/experiment/sm-t280-armv7
+- Pull request em rascunho: https://github.com/Cartago137/NEXORA/pull/36
+- Workflow dedicado: `.github/workflows/sm-t280-armv7.yml`
+- Configuração experimental: inclui `armeabi-v7a` sem alterar a branch `main`.
+- Critério automatizado: compilar o APK e verificar a presença de `lib/armeabi-v7a/libnexora_native.so` e `lib/armeabi-v7a/libmgba.so`.
+- Documento de critérios no NEXORA: `docs/SM-T280-ARMV7-EXPERIMENT.md`.
+
+O PR foi aberto como draft deliberadamente: não deve ser integrado à versão principal antes dos testes. A validação automatizada ainda precisa produzir um resultado de execução; a criação do workflow e do PR, por si só, não prova que o build passou.
+
+### 10.1 Portões de validação ARMv7
+
+1. CI compila Gradle, CMake, JNI e mGBA para `armeabi-v7a`.
+2. APK contém as duas bibliotecas nativas esperadas.
+3. Inspeção ELF confirma ARM 32-bit e dependências compatíveis.
+4. APK instala e inicia em Android 10 ARM32.
+5. NEXORA carrega ROM de teste legal e passa testes de input, áudio e save/load no hardware.
+
+**Estado:** implementação experimental preparada; CI e validação de runtime ainda pendentes. A ABI principal do NEXORA permanece inalterada. Nenhum APK ARMv7 foi declarado funcional, nenhum build foi confirmado como aprovado e o tablet não foi modificado.
