@@ -273,3 +273,20 @@ A pesquisa fortalece a escolha de prototipar sobre Android 10 ARM32 específico 
 5. Planejar a imagem mínima e uma recuperação comprovada com firmware stock correspondente.
 
 **Estado da Atividade 1 permanece EM ANDAMENTO.** Esta rodada foi pesquisa e auditoria documental/estática; não houve compilação, emulação, instalação ou teste físico.
+
+
+### 9.7 Caminho de recuperação: firmware de fábrica candidato identificado
+
+O histórico do tablet registra bootloader `T280XXU0AQJ1`. A pesquisa encontrou listagens públicas do firmware SM-T280 / Brasil ZTO / Android 5.1.1 com AP `T280XXU0AQJ1` e CSC `T280ZTO0AQJ1`; o repositório de referência também documenta que manteve um conjunto stock AQJ1 para restauração. Isso é uma pista concreta de recuperação, não uma confirmação de que os arquivos locais correspondem ao CSC/serial/estado exato do tablet.
+
+Antes de considerar qualquer procedimento:
+- confirmar a identidade completa do firmware/CSC do tablet;
+- obter o pacote de fonte confiável e conferir SHA-256 contra mais de uma fonte confiável;
+- verificar assinaturas/estrutura e integridade dos componentes BL/AP/CSC;
+- garantir backup de dados e partições críticas, incluindo EFS/NV, sem publicar esses dados;
+- confirmar que Download Mode e Odin reconhecem o dispositivo e que o procedimento de recuperação é específico do SM-T280;
+- não usar PIT, não marcar Re-Partition e não gravar nada durante a Atividade 1.
+
+A restauração stock é apenas plano de contingência a ser demonstrado em documentação. Nenhum firmware foi baixado, validado ou aplicado nesta rodada.
+
+Fontes públicas consultadas: catálogo do firmware SM-T280 ZTO AQJ1 e registro do projeto de referência que documenta o stock AQJ1.
